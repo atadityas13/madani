@@ -28,6 +28,7 @@
         <input class="form-control" type="search" name="q" value="{{ $q }}" placeholder="Cari nama, NISN, NIS">
         <input type="hidden" name="per_page" value="{{ $perPage }}">
         <button class="btn btn-outline-secondary" type="submit">Cari</button>
+        <a class="btn btn-outline-success" href="{{ route('siswa.export', request()->query()) }}">Excel</a>
     </div>
 </form>
 

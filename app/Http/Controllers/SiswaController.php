@@ -11,6 +11,7 @@ use App\Services\KartuEPelajarService;
 use App\Services\PernyataanPdfService;
 use App\Services\PortofolioPdfService;
 use App\Services\SiswaBiodataService;
+use App\Services\SiswaExcelExportService;
 use App\Services\SiswaNisGeneratorService;
 use App\Services\SiswaPernyataanService;
 use App\Services\Vendor\VendorFotoService;
@@ -30,12 +31,49 @@ class SiswaController extends Controller
     public function __construct(
         private SiswaBiodataService $biodata,
         private SiswaNisGeneratorService $nisGenerator,
+        private SiswaExcelExportService $excelExport,
     ) {}
 
     public function index(Request $request): View
     {
         $this->authorize('viewAny', Siswa::class);
 
+        $daftar = $this->daftar($request);
+        $hasil = UkuranHalaman::paginateQuery($daftar['query'], $request, UkuranHalaman::SISWA, 10);
+
+        return view('siswa.index', [
+            'siswas' => $hasil['baris'],
+            'q' => $daftar['q'],
+            'tingkat' => $daftar['tingkat'],
+            'rombelId' => $daftar['rombelId'],
+            'perPage' => $hasil['label'],
+            'tingkatOptions' => $daftar['tingkatOptions'],
+            'rombels' => $daftar['rombels'],
+            'jumlahTanpaNis' => $this->nisGenerator->jumlahTanpaNis(),
+            'jumlahTanpaNisPerAngkatan' => $this->nisGenerator->jumlahTanpaNisPerAngkatan(),
+            'bisaGenerateNis' => auth()->user()?->can('create', Siswa::class) ?? false,
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('viewAny', Siswa::class);
+
+        return $this->excelExport->unduh($this->daftar($request)['query']);
+    }
+
+    /**
+     * @return array{
+     *     query: \Illuminate\Database\Eloquent\Builder,
+     *     q: string,
+     *     tingkat: string,
+     *     rombelId: string,
+     *     rombels: \Illuminate\Support\Collection<int, Rombel>,
+     *     tingkatOptions: \Illuminate\Support\Collection<int, mixed>
+     * }
+     */
+    private function daftar(Request $request): array
+    {
         $q = trim((string) $request->query('q', ''));
         $tingkat = trim((string) $request->query('tingkat', ''));
         $rombelId = trim((string) $request->query('rombel_id', ''));
@@ -125,20 +163,14 @@ class SiswaController extends Controller
             ->orderBy('rombel_urut.rombel_nama')
             ->orderBy('siswas.nama');
 
-        $hasil = UkuranHalaman::paginateQuery($query, $request, UkuranHalaman::SISWA, 10);
-
-        return view('siswa.index', [
-            'siswas' => $hasil['baris'],
+        return [
+            'query' => $query,
             'q' => $q,
             'tingkat' => $tingkat,
             'rombelId' => $rombelId,
-            'perPage' => $hasil['label'],
-            'tingkatOptions' => $tingkatOptions,
             'rombels' => $rombelsForSelect,
-            'jumlahTanpaNis' => $this->nisGenerator->jumlahTanpaNis(),
-            'jumlahTanpaNisPerAngkatan' => $this->nisGenerator->jumlahTanpaNisPerAngkatan(),
-            'bisaGenerateNis' => auth()->user()?->can('create', Siswa::class) ?? false,
-        ]);
+            'tingkatOptions' => $tingkatOptions,
+        ];
     }
 
     public function generateNis(Request $request): RedirectResponse

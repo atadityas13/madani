@@ -116,7 +116,7 @@
                     @if ($item['excel'] && ($item['excel_ready'] ?? false))
                         <div class="d-flex flex-wrap gap-2">
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('manajemen.database.siswa.template') }}">Unduh template</a>
-                            <button class="btn btn-sm btn-outline-secondary" type="button" disabled title="Segera">Ekspor Excel</button>
+                            <a class="btn btn-sm btn-outline-success" href="{{ route('manajemen.database.siswa.ekspor') }}">Ekspor Excel</a>
                         </div>
                         <form
                             method="POST"

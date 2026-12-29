@@ -53,6 +53,8 @@ class SiswaIndexPageTest extends TestCase
             ->assertSee('title="Portofolio"', false)
             ->assertSee('title="Reset password"', false)
             ->assertSee(route('siswa.portofolio', $siswa), false)
+            ->assertSee('Excel', false)
+            ->assertSee(route('siswa.export'), false)
             ->assertDontSee('Tambah siswa', false);
     }
 

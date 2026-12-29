@@ -246,6 +246,8 @@ Route::middleware('auth')->group(function () {
         Route::get('manajemen/database', [DatabaseController::class, 'index'])->name('manajemen.database');
         Route::get('manajemen/database/siswa/template', [DatabaseController::class, 'templateSiswa'])
             ->name('manajemen.database.siswa.template');
+        Route::get('manajemen/database/siswa/ekspor', [DatabaseController::class, 'eksporSiswa'])
+            ->name('manajemen.database.siswa.ekspor');
         Route::get('manajemen/database/siswa/ekspor-duplikat', [DatabaseController::class, 'eksporDuplikatSiswa'])
             ->name('manajemen.database.siswa.ekspor-duplikat');
         Route::post('manajemen/database/siswa/impor', [DatabaseController::class, 'imporSiswa'])
@@ -263,6 +265,7 @@ Route::middleware('auth')->group(function () {
         ->name('izin-siswa.surat')
         ->whereUuid('izin');
     Route::get('siswa', [SiswaController::class, 'index'])->name('siswa.index');
+    Route::get('siswa/export', [SiswaController::class, 'export'])->name('siswa.export');
     Route::get('siswa/monitoring', [SiswaMonitoringController::class, 'index'])->name('siswa.monitoring');
     Route::get('siswa/monitoring/export', [SiswaMonitoringController::class, 'export'])->name('siswa.monitoring.export');
     Route::get('siswa/{siswa}', [SiswaController::class, 'show'])->name('siswa.show')->whereUuid('siswa');

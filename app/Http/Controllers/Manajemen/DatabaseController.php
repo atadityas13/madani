@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Manajemen;
 
 use App\Http\Controllers\Controller;
+use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Services\Manajemen\DatabaseResetService;
 use App\Services\Manajemen\JurnalSimpatisansImportService;
 use App\Services\Manajemen\SiswaExcelImportService;
+use App\Services\SiswaExcelExportService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +23,7 @@ class DatabaseController extends Controller
         private DatabaseResetService $reset,
         private SiswaExcelImportService $siswaExcel,
         private JurnalSimpatisansImportService $jurnalImport,
+        private SiswaExcelExportService $siswaExcelExport,
     ) {}
 
     public function index(): View
@@ -62,6 +67,33 @@ class DatabaseController extends Controller
     public function templateSiswa(): StreamedResponse
     {
         return $this->siswaExcel->unduhTemplate();
+    }
+
+    public function eksporSiswa(): StreamedResponse
+    {
+        $tahun = TahunAjaran::aktif();
+
+        $rombelUrut = DB::table('rombel_siswas')
+            ->join('rombels', 'rombels.id', '=', 'rombel_siswas.rombel_id')
+            ->where('rombel_siswas.status', 'aktif')
+            ->when($tahun, fn ($join) => $join->where('rombels.tahun_ajaran_id', $tahun->id))
+            ->select('rombel_siswas.siswa_id', 'rombels.nama as rombel_nama');
+
+        $query = Siswa::query()
+            ->with([
+                'rombels' => function ($rombelQuery) use ($tahun) {
+                    $rombelQuery->wherePivot('status', 'aktif')
+                        ->when($tahun, fn ($inner) => $inner->where('tahun_ajaran_id', $tahun->id));
+                },
+            ])
+            ->leftJoinSub($rombelUrut, 'rombel_urut', 'rombel_urut.siswa_id', '=', 'siswas.id')
+            ->select('siswas.*')
+            ->orderByRaw("CASE siswas.angkatan WHEN 'VII' THEN 1 WHEN 'VIII' THEN 2 WHEN 'IX' THEN 3 ELSE 9 END")
+            ->orderByRaw('CAST(rombel_urut.rombel_nama AS UNSIGNED)')
+            ->orderBy('rombel_urut.rombel_nama')
+            ->orderBy('siswas.nama');
+
+        return $this->siswaExcelExport->unduh($query, 'data-siswa-lengkap.xlsx');
     }
 
     public function imporSiswa(Request $request): RedirectResponse
